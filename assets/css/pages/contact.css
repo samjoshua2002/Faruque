@@ -1,0 +1,70 @@
+/* Contact page — values from Figma frame "Contact" (382:2730, 1512px).
+   Figma leaves ~746px empty above the footer; we keep the site's 75px rhythm instead. */
+
+.contact-page{margin:62px auto 75px}
+
+/* Contact information strip: light red box with red border */
+.contact-info{padding:24px;border:1px solid var(--red);border-radius:16px;background:rgba(199,43,50,.05)}
+.contact-info h2{font-size:24px;font-weight:700;line-height:31px;color:var(--red)}
+.ci-row{display:flex;flex-wrap:wrap;align-items:center;gap:8px 24px;margin-top:20px;font-size:18px;font-weight:500;line-height:23px;color:#000}
+.ci-row b{font-weight:900}
+.ci-in{display:inline-flex}
+.ci-in img{width:24px;height:24px;display:block}
+
+/* Form card + map, two equal columns */
+.contact-grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:41px;margin-top:48px;align-items:stretch}
+.enquiry{background:#fff;border:1px solid #e2e8f0;border-radius:16px;padding:40px;scroll-margin-top:24px}
+.enq-head{padding:2px 0 21px;border-bottom:1px solid #f1f5f9}
+.enq-head h2{padding-top:4px;font-size:24px;font-weight:700;line-height:32px;color:#0f172a}
+.enq-head p{margin-top:4px;font-size:16px;line-height:20px;color:#000}
+
+.cf{display:flex;flex-direction:column;gap:20px;margin-top:24px}
+.cf-field{display:flex;flex-direction:column;gap:6px}
+.cf-field label{font-size:14px;font-weight:600;letter-spacing:.6px;line-height:16px;text-transform:uppercase;color:#334155}
+.cf-field .req{color:#ef4444}
+.cf-field input,.cf-field textarea{width:100%;padding:13px 16px 14px;border:1px solid #cbd5e1;border-radius:8px;background:#fff;box-shadow:0 1px 2px rgba(0,0,0,.05);font:inherit;font-size:15px;line-height:17px;color:var(--ink);transition:border-color .15s,box-shadow .15s}
+.cf-field input{height:46px}
+.cf-field textarea{height:106px;min-height:106px;resize:vertical;line-height:20px}
+.cf-field input:focus,.cf-field textarea:focus{outline:none;border-color:var(--green);box-shadow:0 0 0 3px rgba(32,90,40,.15)}
+.cf-field:has(textarea){padding-bottom:6px}
+.cf-field.has-error input,.cf-field.has-error textarea{border-color:#ef4444}
+.cf-err{font-size:13px;line-height:16px;color:#dc2626}
+.cf-hp{position:absolute;left:-9999px;width:1px;height:1px;overflow:hidden}
+
+.cf-actions{padding-top:8px}
+.cf-submit{display:inline-flex;align-items:center;gap:8px;padding:14px 24px;border:0;border-radius:8px;background:var(--green);color:#fff;font-family:'Inter',var(--font);font-size:14px;font-weight:500;line-height:20px;cursor:pointer;box-shadow:0 4px 6px -1px rgba(0,0,0,.1),0 2px 4px -2px rgba(0,0,0,.1);transition:background .15s}
+.cf-submit:hover{background:#184a1f}
+.cf-submit:focus-visible{outline:3px solid rgba(32,90,40,.35);outline-offset:2px}
+
+.cf-alert{margin-top:20px;padding:12px 16px;border-radius:8px;font-size:15px;line-height:20px}
+.cf-alert.is-ok{background:#ecf6ee;border:1px solid #9cc9a4;color:#1b4d22}
+.cf-alert.is-bad{background:#fdecec;border:1px solid #f3a6a6;color:#9b1c1c}
+
+.contact-map{border-radius:16px;overflow:hidden;background:#e5e7eb;min-height:420px}
+.contact-map iframe{display:block;width:100%;height:100%;min-height:420px;border:0}
+
+/* Tablet */
+@media(max-width:1100px){
+  .contact-grid{grid-template-columns:1fr;gap:24px}
+  .contact-map,.contact-map iframe{min-height:360px}
+}
+
+/* Mobile (compact) */
+@media(max-width:800px){
+  .contact-page{margin:20px auto 36px}
+  .contact-info{padding:14px;border-radius:12px}
+  .contact-info h2{font-size:17px;line-height:1.3}
+  .ci-row{flex-direction:column;align-items:flex-start;gap:6px;margin-top:10px;font-size:14px;line-height:1.4}
+  .ci-in img{width:20px;height:20px}
+  .contact-grid{margin-top:20px;gap:16px}
+  .enquiry{padding:18px 16px;border-radius:12px}
+  .enq-head{padding-bottom:14px}
+  .enq-head h2{padding-top:0;font-size:18px;line-height:1.3}
+  .enq-head p{font-size:13.5px;line-height:1.4}
+  .cf{gap:14px;margin-top:16px}
+  .cf-field label{font-size:12px;letter-spacing:.4px}
+  .cf-field input{height:42px;padding:11px 12px}
+  .cf-field textarea{padding:11px 12px}
+  .cf-submit{padding:12px 20px}
+  .contact-map,.contact-map iframe{min-height:260px;border-radius:12px}
+}

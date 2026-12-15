@@ -1,0 +1,61 @@
+/* Projects & Funding page — values from Figma frame "Projects" (113:229, 1512px). */
+
+/* Intro: 893px centred block, 41px under the banner (same as Research) */
+.proj-intro{width:min(893px,100% - 48px);margin:41px auto 0;text-align:center}
+.proj-intro h2{font-size:36px;font-weight:700;letter-spacing:.72px;line-height:46px;font-variation-settings:normal;font-optical-sizing:auto}
+.proj-intro p{margin-top:10px;font-size:18px;letter-spacing:.36px;line-height:24px}
+
+/* Sections: label with red rule, table 40px below; ~108px between sections, 156px above footer */
+.proj-page{margin-top:96px;margin-bottom:156px}
+.proj-section + .proj-section{margin-top:108px}
+.proj-label{display:inline-block;border-left:3px solid var(--red);padding:2px 10px;font-size:16px;font-weight:700;letter-spacing:.32px;line-height:21px}
+.proj-table-wrap{margin:40px -2px 0}
+
+/* Table: 2px light gaps between cells/rows, green header, white / pink rows */
+.proj-table{width:100%;table-layout:fixed;border-collapse:separate;border-spacing:0;font-size:16px;line-height:21px}
+.proj-table col.c-title{width:431px}
+.proj-table col.c-dur{width:170px}
+.proj-table col.c-sponsor{width:294px}
+.proj-table col.c-role{width:203px}
+.proj-table.no-role col.c-sponsor{width:424px}
+.proj-table thead th{background:var(--green);color:#fff;font-weight:700;text-align:left;padding:12px 16px;border-right:2px solid var(--green)}
+.proj-table td,.proj-table tbody th{padding:22px 16px;vertical-align:middle;text-align:left;font-weight:500;color:var(--ink);background:#fff;border-top:2px solid var(--bg);border-right:2px solid var(--bg)}
+.proj-table tr > :last-child{border-right:0}
+.proj-table tbody tr:nth-child(even) > *{background:#f8e4e5}
+
+/* Tablet: keep the table, scale columns and text */
+@media(max-width:1100px){
+  .proj-page{margin-top:64px;margin-bottom:96px}
+  .proj-section + .proj-section{margin-top:72px}
+  .proj-table{font-size:14px;line-height:19px}
+  .proj-table col.c-title{width:32%}
+  .proj-table col.c-dur{width:13%}
+  .proj-table col.c-sponsor{width:21%}
+  .proj-table col.c-role{width:18%}
+  .proj-table.no-role col.c-sponsor{width:36%}
+  .proj-table td,.proj-table tbody th{height:auto;padding:12px}
+  .proj-table thead th{padding:10px 12px}
+}
+
+/* Mobile (compact): each project becomes a card — title, then label/value lines */
+@media(max-width:800px){
+  .proj-intro{width:calc(100% - 28px);margin-top:22px}
+  .proj-intro h2{font-size:21px;letter-spacing:.2px;line-height:1.25}
+  .proj-intro p{margin-top:8px;font-size:14px;letter-spacing:0;line-height:1.5}
+
+  .proj-page{margin-top:32px;margin-bottom:44px}
+  .proj-section + .proj-section{margin-top:36px}
+  .proj-label{font-size:15px;line-height:20px;padding:1px 10px}
+  .proj-table-wrap{margin:14px 0 0}
+
+  .proj-table,.proj-table tbody,.proj-table tr,.proj-table td,.proj-table tbody th{display:block;width:auto}
+  .proj-table colgroup,.proj-table thead{display:none}
+  .proj-table{font-size:13px;line-height:1.4}
+  .proj-table tbody tr{background:#fff;border-left:3px solid var(--green);padding:10px 12px;margin-top:8px}
+  .proj-table tbody tr:first-child{margin-top:0}
+  .proj-table tbody tr:nth-child(even){background:#f8e4e5}
+  .proj-table tbody tr > *,.proj-table tbody tr:nth-child(even) > *{background:none;border:0;height:auto;padding:0}
+  .proj-table tbody th{font-size:14px;font-weight:600;line-height:1.35;margin-bottom:6px}
+  .proj-table td{display:grid;grid-template-columns:64px 1fr;column-gap:8px;padding:2px 0}
+  .proj-table td::before{content:attr(data-label);color:#5a5a5a;font-weight:400}
+}
