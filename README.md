@@ -41,6 +41,26 @@ The same code runs in both places with no edits; the site works out its own fold
 6. Once HTTPS is set up, uncomment the "Force HTTPS" lines in `.htaccess`.
 7. Check: `https://your-domain/.env` and `https://your-domain/database/faruque_lab.sql` must show "Access denied", and `https://your-domain/nope` the 404 page.
 
+## Hosting at https://home.iitm.ac.in/sfali/
+
+1. **Check the server first.** It needs PHP 8.1 or newer with `pdo_mysql`, a MySQL database, and Apache with `.htaccess` and rewrite rules allowed. Plain HTML hosting cannot run this site.
+2. Back up what is in the `sfali` folder now (the old site), then upload the project into it, without `.git`.
+3. Create the database and import `database/faruque_lab.sql`. The file creates a database called `faruque_lab`; if IITM gives you a different name, remove the `CREATE DATABASE` and `USE` lines and import into that one.
+4. Create `.env` (the live address and the `/sfali/` folder are already built in):
+
+   ```
+   APP_ENV=production
+   APP_DEBUG=false
+   DB_HOST=localhost
+   DB_NAME=...
+   DB_USER=...
+   DB_PASS=...
+   ```
+5. Let the web server write to `storage/` and `assets/uploads/`.
+6. Sign in at `/sfali/admin/` and change the temporary password. Then check that `/sfali/.env` and `/sfali/database/faruque_lab.sql` do **not** open.
+
+`robots.txt` is only read at the top of a domain, so inside `/sfali/` it has no effect: submit `https://home.iitm.ac.in/sfali/sitemap.xml` in Google Search Console yourself.
+
 ## Admin panel (`/admin/`)
 
 - Sign in at `/admin/` (locally `http://localhost/Faruque/admin/`). The database file contains one account, `admin`, with a temporary password that must be changed at the first sign-in.
@@ -54,14 +74,14 @@ Code: pages in `admin/`, shared code in `includes/admin/` (`modules.php` lists e
 
 ## Search engines (SEO)
 
-- `/sitemap.xml` and `/robots.txt` are generated (`sitemap.php`, `robots.php`), so they always carry the right domain.
+- `sitemap.xml` and `robots.txt` are generated (`sitemap.php`, `robots.php`) with the live address.
 - Every public page has a description, a canonical address and link-preview tags; the home page also describes the lab for search engines. Descriptions follow the text edited in the admin.
 - A new public page: add it to `SEO_PAGES` in `includes/seo.php`.
 
 After going live:
 
-1. Put `APP_SITE_URL=https://your-domain` in `.env`, so search engines see one address only.
-2. Check `https://your-domain/sitemap.xml` opens.
+1. The sitemap and page tags always use `https://home.iitm.ac.in/sfali/` (`LIVE_SITE_URL` in `config/db.php`).
+2. Check `https://home.iitm.ac.in/sfali/sitemap.xml` opens.
 3. In [Google Search Console](https://search.google.com/search-console) add the site, verify it, and submit `sitemap.xml`. (Bing Webmaster Tools works the same way.)
 4. Link to the new site from the IIT Madras faculty page and the old lab site; this helps ranking more than any tag.
 

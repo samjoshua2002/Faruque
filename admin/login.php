@@ -116,7 +116,6 @@ admin_head('Sign in');
           </div>
         </div>
         <button type="submit" class="btn btn-primary btn-block" <?= $locked ? 'disabled' : '' ?>>Sign in</button>
-        <p class="auth-help">Forgot your password? Ask the site maintainer to reset it (see the README).</p>
       </form>
     </section>
   </div>

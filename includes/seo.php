@@ -8,17 +8,13 @@ const SEO_PAGES = [
     'pages/facilities.php', 'pages/team.php', 'pages/teaching.php', 'pages/contact.php',
 ];
 
-// https://your-domain — APP_SITE_URL in .env wins; otherwise taken from the request (host name validated).
-function site_origin(): string {
-    $set = trim((string)env('APP_SITE_URL', ''));
-    if ($set !== '' && preg_match('#^https?://[a-z0-9.\-]+(:\d+)?#i', $set, $m)) return $m[0];
-    $host = (string)($_SERVER['HTTP_HOST'] ?? '');
-    if (!preg_match('/^[a-z0-9.\-]+(:\d+)?$/i', $host)) $host = 'localhost';
-    $https = (!empty($_SERVER['HTTPS']) && $_SERVER['HTTPS'] !== 'off') || ($_SERVER['HTTP_X_FORWARDED_PROTO'] ?? '') === 'https';
-    return ($https ? 'https://' : 'http://') . $host;
+// Full public address of a page. Always the live one, so search engines only ever see that;
+// APP_SITE_URL in .env replaces it if the site moves.
+function absolute_url(string $path = ''): string {
+    $site = trim((string)env('APP_SITE_URL', ''));
+    if (!preg_match('#^https?://[a-z0-9.\-]+(:\d+)?(/[a-z0-9._~\-/]*)?$#i', $site)) $site = LIVE_SITE_URL;
+    return rtrim($site, '/') . '/' . ltrim($path, '/');
 }
-
-function absolute_url(string $path = ''): string { return site_origin() . BASE_URL . ltrim($path, '/'); }
 
 // Path of the page being shown, e.g. 'pages/about.php' ('' for the home page); null if it isn't a public page.
 function seo_current_page(): ?string {

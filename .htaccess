@@ -3,6 +3,7 @@
 #  Works unchanged in both places:
 #    XAMPP   C:\xampp\htdocs\Faruque  → http://localhost/Faruque/
 #    Server  /var/www/html            → https://your-domain/
+#    IITM    professor's web folder   → https://home.iitm.ac.in/sfali/
 #  The server's Apache must allow this file: AllowOverride All (see README).
 # ==========================================================================
 
@@ -17,6 +18,10 @@ AddDefaultCharset UTF-8
     ErrorDocument 403 /Faruque/errors/403.php
     ErrorDocument 500 /Faruque/errors/500.php
 </If>
+<ElseIf "%{REQUEST_URI} =~ m#^/~?sfali(/|$)#">
+    ErrorDocument 403 /sfali/errors/403.php
+    ErrorDocument 500 /sfali/errors/500.php
+</ElseIf>
 <Else>
     ErrorDocument 403 /errors/403.php
     ErrorDocument 500 /errors/500.php

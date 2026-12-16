@@ -7,14 +7,27 @@ define('DB_NAME', env('DB_NAME', 'faruque_lab'));
 define('DB_USER', env('DB_USER', 'root'));
 define('DB_PASS', (string)env('DB_PASS', ''));
 
-// Base URL of the site: '/Faruque/' under XAMPP (htdocs/Faruque), '/' on the server (/var/www/html).
-// Worked out from where the project sits inside the web root; APP_BASE_URL in .env overrides it.
+// Where the live site is published. Used for the sitemap and search tags, and to pick the folder there.
+define('LIVE_SITE_URL', 'https://home.iitm.ac.in/sfali/');
+
+// Base URL of the site: '/sfali/' on the live server, '/Faruque/' under XAMPP. APP_BASE_URL in .env overrides it.
 function detect_base_url(): string {
     $override = trim((string)env('APP_BASE_URL', ''));
     if ($override !== '') {
         return '/' . trim($override, '/') . ($override === '/' ? '' : '/');
     }
+    if (strcasecmp((string)($_SERVER['HTTP_HOST'] ?? ''), (string)parse_url(LIVE_SITE_URL, PHP_URL_HOST)) === 0) {
+        return (string)parse_url(LIVE_SITE_URL, PHP_URL_PATH);
+    }
     $norm = fn($p) => rtrim(str_replace('\\', '/', (string)$p), '/');
+    // From the running script's address (also right for user folders and Apache aliases)
+    $file = $norm(realpath($_SERVER['SCRIPT_FILENAME'] ?? '') ?: '');
+    $root = $norm(realpath(dirname(__DIR__))) . '/';
+    $name = (string)($_SERVER['SCRIPT_NAME'] ?? '');
+    if (stripos($file, $root) === 0) {
+        $rel = '/' . substr($file, strlen($root));
+        if (strcasecmp(substr($name, -strlen($rel)), $rel) === 0) return substr($name, 0, -strlen($rel)) . '/';
+    }
     $docRoot = $norm(realpath($_SERVER['DOCUMENT_ROOT'] ?? '') ?: '');
     $project = $norm(realpath(dirname(__DIR__)));
     if ($docRoot !== '' && stripos($project . '/', $docRoot . '/') === 0) {
