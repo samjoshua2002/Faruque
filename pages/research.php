@@ -30,7 +30,7 @@ require __DIR__ . '/../includes/page-banner.php';
     <div class="r-overview-text">
       <h3><?= e(setting('researchpage_overview_heading')) ?></h3>
       <div class="r-paras">
-        <?php foreach (paragraphs(setting('researchpage_overview_text')) as $p): ?><p><?= e($p) ?></p><?php endforeach; ?>
+        <?= format_paragraphs(setting('researchpage_overview_text')) ?>
       </div>
     </div>
     <?php if ($overviewImg): ?><img class="r-overview-img" src="<?= e($overviewImg) ?>" alt="Research overview"><?php endif; ?>
@@ -45,7 +45,7 @@ require __DIR__ . '/../includes/page-banner.php';
         <div class="r-area-img"><?php if ($img): ?><img src="<?= e($img) ?>" alt="<?= e($a['title']) ?>" loading="lazy"><?php endif; ?></div>
         <div class="r-area-text">
           <h3><?= e($a['title']) ?></h3>
-          <?php foreach (paragraphs($a['page_description'] ?: $a['description']) as $p): ?><p><?= e($p) ?></p><?php endforeach; ?>
+          <?= format_paragraphs($a['page_description'] ?: $a['description']) ?>
         </div>
       </article>
     <?php endforeach; ?>
@@ -57,7 +57,7 @@ require __DIR__ . '/../includes/page-banner.php';
     <h2 class="r-title lato light">Research Facilities</h2>
     <div class="r-fac-text">
       <h3><?= e(setting('researchpage_facilities_heading')) ?></h3>
-      <p><?= e(setting('researchpage_facilities_text')) ?></p>
+      <p><?= format_text(setting('researchpage_facilities_text')) ?></p>
     </div>
     <div class="r-fac-grid">
       <?php foreach ($facilities as $f): $src = asset_if_exists($f['image']); if (!$src) continue; ?>

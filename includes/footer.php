@@ -44,5 +44,24 @@
     </div>
   </div>
 </footer>
+<script src="<?= url("assets/js/nav.js") ?>?v=<?= filemtime(__DIR__ . "/../assets/js/nav.js") ?>"></script>
+<script>
+// Skeleton placeholders: photos show a soft shimmer until they finish loading.
+(function () {
+  document.querySelectorAll('img').forEach(function (img) {
+    if (/\.svg(\?|$)/i.test(img.currentSrc || img.src) || (img.complete && img.naturalWidth)) return;
+    img.classList.add('skel');
+    var done = function () { img.classList.remove('skel'); };
+    img.addEventListener('load', done, { once: true });
+    img.addEventListener('error', done, { once: true });
+  });
+})();
+// Offline support: cache pages/files and show the offline page when there's no internet.
+if ('serviceWorker' in navigator && (location.protocol === 'https:' || location.hostname === 'localhost' || location.hostname === '127.0.0.1')) {
+  window.addEventListener('load', function () {
+    navigator.serviceWorker.register('<?= url('sw.js') ?>', { scope: '<?= BASE_URL ?>' }).catch(function () {});
+  });
+}
+</script>
 </body>
 </html>

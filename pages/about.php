@@ -9,10 +9,6 @@ $timeline = db()->query('SELECT * FROM about_timeline ORDER BY sort_order,id')->
 $awards   = db()->query('SELECT * FROM about_awards ORDER BY sort_order,id')->fetchAll();
 $specs    = db()->query('SELECT title FROM about_specializations ORDER BY sort_order,id')->fetchAll(PDO::FETCH_COLUMN);
 
-// Bio: paragraphs split on blank lines; the lab name becomes a link to the lab site
-$labName = 'Vibration Energy Harvesting and Control Lab';
-$labLink = '<a href="' . e(setting('lab_url')) . '" target="_blank" rel="noopener">' . e($labName) . '</a>';
-$paras   = preg_split('/\R\s*\R/', trim(setting('aboutpage_bio')));
 
 require_once __DIR__ . '/../includes/header.php';
 $bannerTitle = setting('site_name');
@@ -23,9 +19,7 @@ require __DIR__ . '/../includes/page-banner.php';
   <h2><?= e(setting('aboutpage_heading')) ?></h2>
   <p class="tagline"><?= e(setting('aboutpage_tagline')) ?></p>
   <div class="bio-text">
-    <?php foreach ($paras as $p): ?>
-      <p><?= str_replace(e($labName), $labLink, e(trim($p))) ?></p>
-    <?php endforeach; ?>
+    <?= format_paragraphs(setting('aboutpage_bio')) /* **bold**, *italic*, [text](url) — see includes/functions.php */ ?>
   </div>
   <div class="bio-actions">
     <a class="btn btn-red btn-sm" href="<?= url('pages/teaching.php') ?>">View Teaching Portfolio</a>

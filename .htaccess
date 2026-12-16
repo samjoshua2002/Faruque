@@ -1,0 +1,119 @@
+# ==========================================================================
+#  Vibration Control and Energy Harvesting Lab — Apache settings
+#  Works unchanged in both places:
+#    XAMPP   C:\xampp\htdocs\Faruque  → http://localhost/Faruque/
+#    Server  /var/www/html            → https://your-domain/
+#  The server's Apache must allow this file: AllowOverride All (see README).
+# ==========================================================================
+
+# ---- Basics ---------------------------------------------------------------
+Options -Indexes -MultiViews
+ServerSignature Off
+DirectoryIndex index.php index.html
+AddDefaultCharset UTF-8
+
+# Error pages need a full URL path, so pick it by where the site is running
+<If "%{REQUEST_URI} =~ m#^/Faruque(/|$)#i">
+    ErrorDocument 403 /Faruque/errors/403.php
+    ErrorDocument 500 /Faruque/errors/500.php
+</If>
+<Else>
+    ErrorDocument 403 /errors/403.php
+    ErrorDocument 500 /errors/500.php
+</Else>
+
+# ---- Never serve private files (defence in depth; the folders also have their own deny rule)
+<FilesMatch "^\.|\.(sql|md|log|ini|env|bak|sh|lock|dist|example|sqlite)$|^(composer\.(json|lock)|package(-lock)?\.json)$">
+    Require all denied
+</FilesMatch>
+# Hidden folders such as .git (works even without mod_rewrite)
+<IfModule mod_alias.c>
+    RedirectMatch 404 "/\.(?!well-known/)[^/]+/"
+</IfModule>
+
+# ---- URL rules --------------------------------------------------------------
+<IfModule mod_rewrite.c>
+    RewriteEngine On
+
+    # Force HTTPS on the live site (uncomment once an SSL certificate is installed)
+    # RewriteCond %{HTTPS} off
+    # RewriteCond %{HTTP:X-Forwarded-Proto} !https
+    # RewriteRule ^ https://%{HTTP_HOST}%{REQUEST_URI} [R=301,L]
+
+    # Search engine files are generated, so they carry the right domain
+    RewriteRule ^sitemap\.xml$ sitemap.php [L]
+    RewriteRule ^robots\.txt$ robots.php [L]
+
+    # Hidden files/folders (.git, .env, ...) except .well-known, internal folders and
+    # partial files (_name.php) all look like they don't exist
+    RewriteRule (^|/)\.(?!well-known(/|$)) errors/404.php [L]
+    RewriteRule ^(config|includes|database|storage|tools)(/|$) errors/404.php [L]
+    RewriteRule (^|/)_[^/]*$ errors/404.php [L]
+
+    # Folders without an index page: 404 instead of a directory listing / 403
+    RewriteCond %{REQUEST_FILENAME} -d
+    RewriteCond %{REQUEST_FILENAME}/index.php !-f
+    RewriteCond %{REQUEST_FILENAME}/index.html !-f
+    RewriteRule ^ errors/404.php [L]
+
+    # Anything that doesn't exist → branded 404 page (served with a real 404 status)
+    RewriteCond %{REQUEST_FILENAME} !-f
+    RewriteCond %{REQUEST_FILENAME} !-d
+    RewriteRule ^ errors/404.php [L]
+</IfModule>
+
+# ---- Security headers ------------------------------------------------------
+<IfModule mod_headers.c>
+    Header unset X-Powered-By
+    Header always unset X-Powered-By
+    Header always set X-Content-Type-Options "nosniff"
+    Header always set X-Frame-Options "SAMEORIGIN"
+    Header always set Referrer-Policy "strict-origin-when-cross-origin"
+    Header always set Permissions-Policy "camera=(), microphone=(), geolocation=(), payment=(), usb=(), interest-cohort=()"
+    Header always set Cross-Origin-Opener-Policy "same-origin"
+    # Only our own files, Google Fonts and the Google Maps embed are allowed to load
+    Header always set Content-Security-Policy "default-src 'self'; script-src 'self' 'unsafe-inline'; style-src 'self' 'unsafe-inline' https://fonts.googleapis.com; font-src 'self' https://fonts.gstatic.com; img-src 'self' data:; frame-src 'self' https://www.google.com https://maps.google.com; connect-src 'self' https://fonts.googleapis.com https://fonts.gstatic.com; worker-src 'self'; manifest-src 'self'; form-action 'self'; frame-ancestors 'self'; base-uri 'self'; object-src 'none'"
+    # HSTS only when the request came over HTTPS
+    Header always set Strict-Transport-Security "max-age=31536000; includeSubDomains" "expr=%{HTTPS} == 'on'"
+</IfModule>
+
+# ---- Browser caching -------------------------------------------------------
+# CSS/JS links carry ?v=<file time>, so they can be cached for a year and still update instantly.
+<IfModule mod_headers.c>
+    <FilesMatch "\.(css|js)$">
+        Header set Cache-Control "public, max-age=31536000, immutable"
+    </FilesMatch>
+    <FilesMatch "\.(jpe?g|png|gif|webp|avif|svg|ico|woff2?|ttf)$">
+        Header set Cache-Control "public, max-age=2592000"
+    </FilesMatch>
+    # The service worker and the offline page must always be re-checked
+    <FilesMatch "^(sw\.js|offline\.html)$">
+        Header set Cache-Control "no-cache, must-revalidate"
+    </FilesMatch>
+</IfModule>
+<IfModule mod_expires.c>
+    ExpiresActive On
+    ExpiresDefault "access plus 0 seconds"
+    ExpiresByType text/css "access plus 1 year"
+    ExpiresByType application/javascript "access plus 1 year"
+    ExpiresByType text/javascript "access plus 1 year"
+    ExpiresByType image/jpeg "access plus 30 days"
+    ExpiresByType image/png "access plus 30 days"
+    ExpiresByType image/webp "access plus 30 days"
+    ExpiresByType image/svg+xml "access plus 30 days"
+    ExpiresByType image/x-icon "access plus 30 days"
+    ExpiresByType font/woff2 "access plus 1 year"
+    ExpiresByType text/html "access plus 0 seconds"
+</IfModule>
+
+# ---- Compression (PHP pages are also gzipped by includes/bootstrap.php) ----
+<IfModule mod_deflate.c>
+    AddOutputFilterByType DEFLATE text/html text/plain text/css text/xml application/xml application/javascript text/javascript application/json image/svg+xml
+</IfModule>
+
+# ---- Correct types --------------------------------------------------------
+<IfModule mod_mime.c>
+    AddType image/svg+xml .svg
+    AddType font/woff2 .woff2
+    AddType application/manifest+json .webmanifest
+</IfModule>

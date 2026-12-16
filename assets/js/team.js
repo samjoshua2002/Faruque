@@ -26,6 +26,8 @@
   // "Learn More" profile popup
   var modal = document.querySelector('.member-modal');
   if (!modal || !modal.showModal) return;
+  // The pop-up uses Lato; fetch it now so the first pop-up doesn't open in a stand-in font
+  if (document.fonts && document.fonts.load) { document.fonts.load('400 18px Lato'); document.fonts.load('700 18px Lato'); }
   var img = modal.querySelector('.mm-photo img');
   var esc = function (s) { var d = document.createElement('div'); d.textContent = s; return d.innerHTML; };
   document.querySelectorAll('.learn-more').forEach(function (btn) {
@@ -36,10 +38,12 @@
       modal.querySelector('.mm-photo').hidden = !m.photo;
       var html = '';
       if (m.area) html += '<p><b>Research area:</b> ' + esc(m.area) + '</p>';
-      if (m.problem) html += '<div><b>Research problem:</b><br>' + esc(m.problem) + '</div>';
+      if (m.problem) html += '<div><b>Research problem:</b><br>' + m.problem + '</div>'; // already escaped + formatted by format_text() on the server
       if (!html) html = '<p class="mm-empty">Research details will be added soon.</p>';
       modal.querySelector('.mm-details').innerHTML = html;
       modal.showModal();
+      modal.querySelector(".mm-body").focus({ preventScroll: true });
+      modal.scrollTop = 0;   // long texts: always open at the photo and name
     });
   });
   modal.querySelector('.mm-close').addEventListener('click', function () { modal.close(); });

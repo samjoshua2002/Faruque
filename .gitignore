@@ -1,5 +1,16 @@
+# Secrets / per-server settings
+.env
+
+# Logs and runtime files
+storage/logs/*
+!storage/logs/.gitkeep
+*.log
+
 # Temporary render/test files
 _*.html
-*.log
 .DS_Store
 Thumbs.db
+
+# Images uploaded in the admin panel live on the server, not in git
+assets/uploads/*
+!assets/uploads/.htaccess

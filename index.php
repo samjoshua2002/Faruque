@@ -1,8 +1,8 @@
 <?php
-$pageTitle = 'Home | Vibration Control and Energy Harvesting Lab';
+$pageTitle = 'Vibration Control and Energy Harvesting Lab | Dr. Shaikh Faruque Ali, IIT Madras';
 require_once __DIR__ . '/includes/header.php';
 
-$hero  = asset_if_exists('assets/images/hero.png');
+$hero  = asset_if_exists(setting('hero_image', 'assets/images/hero.png'));
 $tags  = array_filter(explode('|', setting('hero_tags')));
 $photo = asset_if_exists(setting('about_image'));
 $areas = db()->query('SELECT * FROM research_areas WHERE is_active=1 ORDER BY sort_order,id')->fetchAll();
@@ -32,7 +32,7 @@ $areas = db()->query('SELECT * FROM research_areas WHERE is_active=1 ORDER BY so
     </div>
     <div class="about-text">
       <h2>About <?= e(setting('about_name')) ?></h2>
-      <p><?= e(setting('about_text')) ?></p>
+      <p><?= format_text(setting('about_text')) ?></p>
       <a class="btn btn-grey" href="<?= url('pages/about.php') ?>">Learn More</a>
     </div>
   </div>

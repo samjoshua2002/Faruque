@@ -16,7 +16,7 @@ require __DIR__ . '/../includes/page-banner.php';
 ?>
 <section class="proj-intro">
   <h2><?= e(setting('projectspage_heading')) ?></h2>
-  <p><?= e(setting('projectspage_intro')) ?></p>
+  <p><?= format_text(setting('projectspage_intro')) ?></p>
 </section>
 
 <div class="container proj-page">

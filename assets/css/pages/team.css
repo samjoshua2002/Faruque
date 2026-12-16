@@ -23,8 +23,8 @@
 .member-photo img{width:100%;height:100%;object-fit:cover}
 .member-text{display:flex;flex-direction:column;gap:4px;line-height:1.32}
 .member h3{font-size:21px;font-weight:600;letter-spacing:.42px;line-height:28px;color:var(--ink)}
-.member.postdoc h3{font-size:22px;font-weight:700;letter-spacing:.44px;color:var(--red)}
-.member.ms h3{font-weight:700;color:var(--red)}
+.member.postdoc h3{font-size:22px;font-weight:700;letter-spacing:.44px}
+.member.ms h3{font-weight:700}
 .member.ms p{font-size:18px;letter-spacing:.36px;line-height:24px}
 .member.ms p b{font-weight:900}
 .learn-more{align-self:flex-start;background:none;border:0;padding:0;font:500 18px/24px var(--font);font-variation-settings:"opsz" 14;letter-spacing:.36px;color:var(--red);cursor:pointer}
@@ -40,7 +40,9 @@
 /* Profile popup (Figma overlay: white, 4px radius, 20px padding, Lato) */
 .member-modal{width:min(917px,calc(100% - 32px));max-height:calc(100vh - 32px);margin:auto;padding:20px;border:0;border-radius:4px;background:#fff;color:var(--ink);overflow:auto}
 .member-modal[open]{display:flex;gap:20px;align-items:flex-start}
-.member-modal::backdrop{background:rgba(0,0,0,.55)}
+.member-modal::backdrop{background:rgba(0,0,0,.4);-webkit-backdrop-filter:blur(6px);backdrop-filter:blur(6px)}
+/* page behind the pop-up stays still; the gutter keeps the layout from jumping when the scrollbar hides */
+html:has(.member-modal[open]){overflow:hidden;scrollbar-gutter:stable}
 .mm-photo{flex:none;width:288px;height:322px;overflow:hidden;background:#eef1f3}
 .mm-photo img{width:100%;height:100%;object-fit:cover}
 .mm-body{flex:1;min-width:0;font-family:'Lato',sans-serif;display:flex;flex-direction:column;gap:20px;outline:none}

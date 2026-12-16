@@ -29,6 +29,14 @@ function member_photo(array $m): string {
     return '<div class="member-photo"><img src="' . e($src) . '" alt="' . e($m['name']) . '" loading="lazy" style="object-position:center ' . e($m['photo_position']) . '"></div>';
 }
 
+// "Learn More" button; team.js opens the profile pop-up from its data. The research problem is already escaped + formatted.
+function learn_more(array $m): string {
+    return '<button type="button" class="learn-more" data-member="' . e(json_encode([
+        'name' => $m['name'], 'photo' => asset_if_exists($m['photo']), 'pos' => $m['photo_position'],
+        'area' => $m['research_area'], 'problem' => $m['research_problem'] ? format_text($m['research_problem']) : '',
+    ])) . '">Learn More</button>';
+}
+
 require_once __DIR__ . '/../includes/header.php';
 $bannerTitle = 'Research Groups';
 require __DIR__ . '/../includes/page-banner.php';
@@ -47,7 +55,10 @@ require __DIR__ . '/../includes/page-banner.php';
       <?php foreach ($members['postdoc'] as $m): ?>
         <article class="member postdoc">
           <?= member_photo($m) ?>
-          <h3><?= e($m['name']) ?></h3>
+          <div class="member-text">
+            <h3><?= e($m['name']) ?></h3>
+            <?= learn_more($m) ?>
+          </div>
         </article>
       <?php endforeach; ?>
     </div>
@@ -63,10 +74,7 @@ require __DIR__ . '/../includes/page-banner.php';
           <?= member_photo($m) ?>
           <div class="member-text">
             <h3><?= e($m['name']) ?></h3>
-            <button type="button" class="learn-more" data-member="<?= e(json_encode([
-                'name' => $m['name'], 'photo' => asset_if_exists($m['photo']), 'pos' => $m['photo_position'],
-                'area' => $m['research_area'], 'problem' => $m['research_problem'],
-            ])) ?>">Learn More</button>
+            <?= learn_more($m) ?>
           </div>
         </article>
       <?php endforeach; ?>
