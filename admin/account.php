@@ -30,7 +30,7 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
     }
 }
 
-admin_header('Account settings', ['crumbs' => ['Account' => null]]);
+admin_header('Account settings', ['crumbs' => ['Account' => null], 'desc' => 'Your name and the details shown in this admin panel.']);
 ?>
 <div class="narrow">
   <?php if (!empty($errors['_form'])): ?><div class="alert alert-error"><?= icon('error') ?><span><?= h($errors['_form']) ?></span></div><?php endif; ?>

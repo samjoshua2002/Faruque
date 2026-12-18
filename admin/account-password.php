@@ -34,7 +34,7 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
     }
 }
 
-admin_header($forced ? 'Set a new password' : 'Change password', ['crumbs' => $forced ? [] : ['Account' => admin_url('account.php')]]);
+admin_header($forced ? 'Set a new password' : 'Change password', ['crumbs' => $forced ? [] : ['Account' => admin_url('account.php')], 'desc' => $forced ? 'Choose a new password before you continue.' : 'Use a long password that you do not use anywhere else.']);
 $pw = function (string $name, string $label, string $auto, ?string $help = null) use ($errors) { ?>
   <div class="field<?= isset($errors[$name]) ? ' has-error' : '' ?>">
     <label class="label" for="f_<?= $name ?>"><?= h($label) ?></label>

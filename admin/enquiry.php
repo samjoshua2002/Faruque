@@ -22,7 +22,7 @@ $nextId = $next->fetchColumn();
 $subject = 'Re: Your enquiry to ' . setting('site_name');
 $tel = preg_replace('/[^\d+]/', '', $e['phone']);
 
-admin_header('Enquiry from ' . $e['full_name'], ['crumbs' => ['Enquiries' => admin_url('enquiries.php')]]);
+admin_header('Enquiry from ' . $e['full_name'], ['crumbs' => ['Enquiries' => admin_url('enquiries.php')], 'desc' => 'A message sent from the Contact page form.']);
 ?>
 <div class="page-head">
   <div class="page-actions">

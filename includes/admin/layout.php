@@ -54,11 +54,11 @@ function admin_menu(): array {
 }
 
 /** Icons used anywhere in the admin (Google Fonts only ships these glyphs). */
-const ADMIN_ICONS = ['add', 'arrow_back', 'call', 'check_circle', 'chevron_right', 'close', 'delete', 'drafts', 'drag_indicator', 'edit',
-    'error', 'expand_more', 'format_bold', 'format_italic', 'groups', 'history', 'home', 'image', 'inbox', 'info', 'key', 'keyboard_double_arrow_left',
+const ADMIN_ICONS = ['add', 'arrow_back', 'arrow_downward', 'arrow_upward', 'bolt', 'call', 'check_circle', 'chevron_right', 'close', 'delete', 'drafts', 'drag_indicator', 'edit',
+    'error', 'expand_more', 'format_bold', 'format_italic', 'groups', 'history', 'home', 'image', 'inbox', 'info', 'key', 'left_panel_close',
     'link', 'lock', 'logout', 'mail', 'manage_accounts', 'mark_email_read', 'mark_email_unread', 'menu', 'menu_book',
     'notifications', 'open_in_new', 'person', 'public', 'save', 'school', 'science', 'search', 'space_dashboard',
-    'star', 'tune', 'upload', 'visibility', 'visibility_off', 'warning', 'work'];
+    'star', 'tune', 'upload', 'visibility', 'visibility_off', 'warning', 'work', 'download', 'login', 'link_off', 'content_copy', 'event', 'badge', 'check'];
 
 function icon(string $name, string $class = ''): string {
     return '<span class="ms' . ($class ? ' ' . $class : '') . '" aria-hidden="true">' . $name . '</span>';
@@ -68,6 +68,36 @@ function icon(string $name, string $class = ''): string {
 function admin_active_page(): string {
     $self = basename($_SERVER['SCRIPT_NAME'] ?? 'index.php');
     return $GLOBALS['navActive'] ?? preg_replace('/-(edit|delete)\.php$/', '.php', $self);
+}
+
+/** Everything the sidebar search can find: menu pages, "Add ..." pages, account pages. Words in "kw" are extra things people might type. */
+function admin_search_index(): array {
+    $kw = [
+        'enquiries.php' => 'messages contact form inbox mail reply', 'activity.php' => 'history log changes sign in audit',
+        'account.php' => 'profile name username display', 'account-password.php' => 'password security sign in credentials',
+        'navigation.php' => 'menu header footer links nav quick links', 'useful-links.php' => 'footer links',
+        'site-settings.php' => 'name logo email general', 'team.php' => 'students scholars phd ms postdoc people',
+        'alumni.php' => 'former students graduates', 'publications.php' => 'papers journals articles',
+        'publications-settings.php' => 'scholar google view more', 'courses.php' => 'teaching syllabus notes',
+        'projects.php' => 'funding grants sponsored', 'timeline.php' => 'education career', 'awards.php' => 'honours prizes',
+        'home-hero.php' => 'banner heading tags', 'facilities.php' => 'lab photos gallery images',
+    ];
+    $out = [];
+    foreach (admin_menu() as $it) {
+        if (isset($it['heading'])) continue;
+        if (isset($it['items'])) {
+            foreach ($it['items'] as $page => $label) $out[] = ['n' => $label, 'p' => $it['label'], 'u' => admin_url($page), 'i' => $it['icon'], 'k' => $kw[$page] ?? ''];
+        } else {
+            $out[] = ['n' => $it['label'], 'p' => '', 'u' => admin_url($it['page']), 'i' => $it['icon'], 'k' => $kw[$it['page']] ?? ''];
+        }
+    }
+    foreach (admin_modules() as $m) {
+        $out[] = ['n' => 'Add ' . $m['singular'], 'p' => menu_group_label($m['group']) . ' › ' . $m['title'], 'u' => admin_url($m['page'] . '-edit.php'), 'i' => 'add', 'k' => 'new create'];
+    }
+    $out[] = ['n' => 'Account settings', 'p' => 'Account', 'u' => admin_url('account.php'), 'i' => 'manage_accounts', 'k' => $kw['account.php']];
+    $out[] = ['n' => 'Change password', 'p' => 'Account', 'u' => admin_url('account-password.php'), 'i' => 'key', 'k' => $kw['account-password.php']];
+    $out[] = ['n' => 'Activity log', 'p' => 'Site', 'u' => admin_url('activity.php'), 'i' => 'history', 'k' => $kw['activity.php']];
+    return $out;
 }
 
 function admin_head(string $title): void {
@@ -110,7 +140,19 @@ function admin_header(string $title, array $opt = []): void {
         <strong>VCEH Lab</strong>
         <span>Admin panel</span>
       </div>
+      <button type="button" class="sb-collapse" id="sbCollapse" aria-label="Collapse menu" data-tip="Collapse menu"><?= icon('left_panel_close') ?></button>
     </div>
+
+    <div class="sb-search">
+      <label class="sb-search-box">
+        <?= icon('search') ?>
+        <input type="search" id="sbSearch" placeholder="Search menu" autocomplete="off" aria-label="Search the admin menu">
+        <kbd aria-hidden="true">/</kbd>
+      </label>
+    </div>
+
+    <script type="application/json" id="sbIndex"><?= json_encode(admin_search_index(), JSON_HEX_TAG | JSON_HEX_AMP | JSON_UNESCAPED_UNICODE) ?></script>
+    <div class="sb-results" id="sbResults" role="listbox" aria-label="Search results" hidden></div>
 
     <nav class="sb-nav">
       <?php foreach (admin_menu() as $item): ?>
@@ -157,18 +199,10 @@ function admin_header(string $title, array $opt = []): void {
 
   <div class="main">
     <header class="topbar">
-      <button type="button" class="tb-btn sb-collapse" id="sbCollapse" aria-label="Collapse menu"><?= icon('keyboard_double_arrow_left') ?></button>
       <button type="button" class="tb-btn sb-open" id="sbOpen" aria-label="Open menu"><?= icon('menu') ?></button>
       <div class="tb-title">
-        <?php if ($crumbs): ?>
-          <div class="crumbs">
-            <?php foreach ($crumbs as $label => $href): ?>
-              <?php if ($href): ?><a href="<?= h($href) ?>"><?= h($label) ?></a><?php else: ?><span><?= h($label) ?></span><?php endif; ?>
-              <?= icon('chevron_right') ?>
-            <?php endforeach; ?>
-          </div>
-        <?php endif; ?>
-        <h1><?= h($title) ?></h1>
+        <h1><?= h($opt['heading'] ?? $title) ?></h1>
+        <?php if (!empty($opt['desc'])): ?><p class="tb-desc"><?= h($opt['desc']) ?></p><?php endif; ?>
       </div>
 
       <div class="tb-actions">
@@ -227,6 +261,24 @@ function admin_header(string $title, array $opt = []): void {
     </header>
 
     <main class="content">
+      <?php $hasCrumbs = $active !== 'index.php'; ?>
+      <?php if ($hasCrumbs || !empty($opt['actions'])): ?>
+      <div class="ph">
+        <?php if ($hasCrumbs): ?>
+        <nav class="crumbs" aria-label="Breadcrumb">
+          <a class="crumb crumb-home" href="<?= h(admin_url('index.php')) ?>" aria-label="Dashboard"><?= icon('space_dashboard') ?></a>
+          <?= icon('chevron_right') ?>
+          <?php foreach ($crumbs as $label => $href): ?>
+            <?php if ($label === ($opt['crumb_title'] ?? $title)) continue; ?>
+            <?php if ($href): ?><a class="crumb" href="<?= h($href) ?>"><?= h($label) ?></a><?php else: ?><span class="crumb"><?= h($label) ?></span><?php endif; ?>
+            <?= icon('chevron_right') ?>
+          <?php endforeach; ?>
+          <span class="crumb crumb-cur" aria-current="page"><?= h($opt['crumb_title'] ?? $title) ?></span>
+        </nav>
+        <?php endif; ?>
+        <?php if (!empty($opt['actions'])): ?><div class="page-actions"><?= $opt['actions'] ?></div><?php endif; ?>
+      </div>
+      <?php endif; ?>
       <?php foreach (take_flashes() as [$type, $msg]): ?>
         <div class="alert alert-<?= h($type) ?>" role="status">
           <?= icon($type === 'success' ? 'check_circle' : ($type === 'error' ? 'error' : 'info')) ?>

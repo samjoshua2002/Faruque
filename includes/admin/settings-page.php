@@ -59,15 +59,10 @@ function settings_page(string $title, string $group, array $fields, array $opt =
         if (!isset($errors['_form'])) $errors['_form'] = 'Please fix the highlighted fields.';
     }
 
-    admin_header($title, ['crumbs' => [$opt['crumb'] ?? menu_group_label($group) => null]]);
+    $actions = !empty($opt['site']) ? '<a class="btn btn-ghost" href="' . h(url($opt['site'])) . '" target="_blank" rel="noopener">' . icon('open_in_new') . 'View on site</a>' : '';
+    admin_header($title, ['crumbs' => [$opt['crumb'] ?? menu_group_label($group) => null], 'desc' => $opt['intro'] ?? '', 'actions' => $actions]);
     $hasImage = (bool)array_filter($fields, fn($f) => $f['type'] === 'image');
     ?>
-    <div class="page-head">
-      <p class="page-intro"><?= h($opt['intro'] ?? '') ?></p>
-      <?php if (!empty($opt['site'])): ?>
-        <div class="page-actions"><a class="btn btn-ghost" href="<?= h(url($opt['site'])) ?>" target="_blank" rel="noopener"><?= icon('open_in_new') ?>View on site</a></div>
-      <?php endif; ?>
-    </div>
 
     <?php if (!empty($errors['_form'])): ?>
       <div class="alert alert-error"><?= icon('error') ?><span><?= h($errors['_form']) ?></span></div>

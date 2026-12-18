@@ -91,7 +91,7 @@ require __DIR__ . '/../includes/page-banner.php';
           <?= member_photo($m) ?>
           <div class="member-text">
             <h3><?= e($m['name']) ?></h3>
-            <?php if ($m['research_area']): ?><p><b>Research area:</b> <?= e($m['research_area']) ?></p><?php endif; ?>
+            <?= learn_more($m) ?>
           </div>
         </article>
       <?php endforeach; ?>

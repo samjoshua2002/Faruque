@@ -29,22 +29,19 @@ $rows = $st->fetchAll();
 $counts = db()->query('SELECT COUNT(*) all_n, SUM(is_read = 0) unread_n, SUM(is_starred = 1) starred_n FROM contact_enquiries')->fetch();
 $baseQ  = array_filter(['tab' => $tab !== 'all' ? $tab : null, 'q' => $q !== '' ? search_param($q) : null]);
 
-admin_header('Enquiries');
+ob_start();
+if ((int)$counts['all_n'] > 0): ?>
+  <a class="btn btn-ghost" href="<?= h(admin_url('enquiries-export.php')) ?>"><?= icon('upload') ?>Export CSV</a>
+<?php endif; ?>
+<?php if ((int)$counts['unread_n'] > 0): ?>
+  <form method="post" action="<?= h(admin_url('enquiries-read-all.php')) ?>">
+    <?= csrf_field() ?>
+    <button type="submit" class="btn btn-ghost"><?= icon('mark_email_read') ?>Mark all read</button>
+  </form>
+<?php endif;
+$actions = ob_get_clean();
+admin_header('Enquiries', ['desc' => 'Every message sent from the Contact page form is saved here.', 'actions' => $actions]);
 ?>
-<div class="page-head">
-  <p class="page-intro">Every message sent from the Contact page form is saved here.</p>
-  <div class="page-actions">
-    <?php if ((int)$counts['all_n'] > 0): ?>
-      <a class="btn btn-ghost" href="<?= h(admin_url('enquiries-export.php')) ?>"><?= icon('upload') ?>Export CSV</a>
-    <?php endif; ?>
-    <?php if ((int)$counts['unread_n'] > 0): ?>
-      <form method="post" action="<?= h(admin_url('enquiries-read-all.php')) ?>">
-        <?= csrf_field() ?>
-        <button type="submit" class="btn btn-ghost"><?= icon('mark_email_read') ?>Mark all read</button>
-      </form>
-    <?php endif; ?>
-  </div>
-</div>
 
 <div class="card">
   <div class="tabs">

@@ -135,6 +135,13 @@ function admin_modules(): array {
             'order' => 'year IS NULL, year DESC, sort_order, id', 'label_field' => 'title', 'per_page' => 25, 'sortable' => false,
             'columns' => ['title' => 'Title', 'venue' => 'Journal / conference', 'year' => 'Year', 'is_active' => 'Status'],
             'search' => ['title', 'authors', 'venue', 'year'],
+            'badges' => 'pub_badges', 'suggest' => 'pub_suggestions',
+            'facets' => [
+                'year'   => ['label' => 'Year', 'all' => 'All years', 'options_sql' => 'SELECT DISTINCT year, year FROM publications WHERE year IS NOT NULL ORDER BY year DESC', 'where' => 'year = ?'],
+                'status' => ['label' => 'Status', 'all' => 'Visible and hidden', 'options' => ['1' => 'Visible on the website', '0' => 'Hidden from the website'], 'where' => 'is_active = ?'],
+                'check'  => ['label' => 'Needs attention', 'all' => 'Everything', 'options' => ['nolink' => 'No link', 'noyear' => 'No year', 'novenue' => 'No journal or conference', 'dup' => 'Possible duplicates'],
+                             'where_map' => PUB_CHECKS],
+            ],
             'fields' => [
                 'title'      => ['type' => 'textarea', 'label' => 'Title', 'required' => true, 'rows' => 2, 'max' => 500],
                 'authors'    => ['type' => 'text', 'label' => 'Authors', 'max' => 500, 'placeholder' => 'SF Ali, A Kumar, …'],
@@ -203,9 +210,11 @@ function admin_modules(): array {
             'order' => 'sort_order, id', 'label_field' => 'label',
             'columns' => ['label' => 'Label', 'url' => 'Link', 'in_header' => 'Top menu', 'in_footer' => 'Footer'],
             'search' => ['label', 'url'],
+            'badges' => 'nav_badges', 'suggest' => 'nav_suggestions', 'preview' => 'nav_preview', 'protect' => 'nav_protect', 'prefill' => 'nav_prefill',
+            'delete_warning' => 'The page itself stays on the website; only this menu entry is removed.',
             'fields' => [
-                'label'      => ['type' => 'text', 'label' => 'Label', 'required' => true, 'max' => 80, 'width' => 'half'],
-                'url'        => ['type' => 'url', 'label' => 'Link', 'required' => true, 'max' => 255, 'placeholder' => 'pages/about.php', 'help' => 'A page of this site (pages/about.php) or a full https:// address.'],
+                'url'        => ['type' => 'sitepage', 'label' => 'Page', 'required' => true, 'max' => 255, 'help' => 'Pick one of the site’s pages. The name below fills in by itself.'],
+                'label'      => ['type' => 'text', 'label' => 'Name in the menu', 'required' => true, 'max' => 80, 'width' => 'half'],
                 'in_header'  => ['type' => 'toggle', 'label' => 'Show in the top menu', 'default' => 1],
                 'in_footer'  => ['type' => 'toggle', 'label' => 'Show in the footer', 'default' => 1],
             ],

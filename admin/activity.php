@@ -10,11 +10,8 @@ $page  = min($page, $pages);
 $rows = db()->query('SELECT a.*, ad.username FROM admin_activity a LEFT JOIN admins ad ON ad.id = a.admin_id ORDER BY a.id DESC LIMIT ' . $per . ' OFFSET ' . (($page - 1) * $per))->fetchAll();
 $fails = (int)db()->query('SELECT COUNT(*) FROM login_attempts WHERE success = 0 AND attempted_at > NOW() - INTERVAL 1 DAY')->fetchColumn();
 
-admin_header('Activity log');
+admin_header('Activity log', ['desc' => 'Sign-ins and every change made in the admin panel.']);
 ?>
-<div class="page-head">
-  <p class="page-intro">Sign-ins and every change made in the admin panel.</p>
-</div>
 <?php if ($fails > 0): ?>
   <div class="alert alert-warning"><?= icon('warning') ?><span><?= $fails ?> failed sign-in attempt<?= $fails === 1 ? '' : 's' ?> in the last 24 hours.</span></div>
 <?php endif; ?>

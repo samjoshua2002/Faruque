@@ -37,6 +37,17 @@ function crud_list(string $key): void {
     if ($filterF && $filterV !== '' && array_key_exists($filterV, $filterOpts)) {
         $where[] = "`$filterF` = ?"; $args[] = $filterV;
     } else { $filterV = ''; }
+    // Extra filters from the module ('facets'): each value is checked against its own option list; SQL only comes from modules.php
+    $facetOpts = []; $facetV = [];
+    foreach ($m['facets'] ?? [] as $k => $fc) {
+        $facetOpts[$k] = isset($fc['options_sql']) ? db()->query($fc['options_sql'])->fetchAll(PDO::FETCH_KEY_PAIR) : $fc['options'];
+        $v = (string)($_GET['x_' . $k] ?? '');
+        if ($v === '' || !array_key_exists($v, $facetOpts[$k])) continue;
+        $facetV[$k] = $v;
+        if (isset($fc['where_map'])) $where[] = $fc['where_map'][$v];
+        else { $where[] = $fc['where']; $args[] = $v; }
+    }
+    $filtered = $q !== '' || $filterV !== '' || $facetV;
     $sqlWhere = $where ? ' WHERE ' . implode(' AND ', $where) : '';
 
     $st = db()->prepare("SELECT COUNT(*) FROM `{$m['table']}`$sqlWhere");
@@ -59,6 +70,7 @@ function crud_list(string $key): void {
     }
     $all = (int)db()->query("SELECT COUNT(*) FROM `{$m['table']}`")->fetchColumn();
     $baseQ = array_filter(['q' => $q !== '' ? search_param($q) : null, 'f' => $filterV ?: null]);
+    foreach ($facetV as $k => $v) $baseQ['x_' . $k] = $v;
     $canDrag = $sortable && $q === '' && $total > 1;
 
     // Rows split into groups (team category, course level, ...); one group when the module has no filter
@@ -70,19 +82,15 @@ function crud_list(string $key): void {
     if ($filterF) unset($m['columns'][$filterF]);   // the group headings already say it
     $filterAll = 'All ' . preg_replace(['/y$/', '/(?<!s)$/'], ['ies', 's'], strtolower($filterF ? $fields[$filterF]['label'] : ''), 1);
 
-    admin_header($m['title'], ['crumbs' => [ucfirst(menu_group_label($m['group'])) => null]]);
+    ob_start();
+    if ($m['site'] !== ''): ?>
+      <a class="btn btn-ghost" href="<?= h(url($m['site'])) ?>" target="_blank" rel="noopener"><?= icon('open_in_new') ?>View on site</a>
+    <?php endif; ?>
+    <a class="btn btn-primary" href="<?= h(admin_url($m['page'] . '-edit.php')) ?>"><?= icon('add') ?>Add <?= h($m['singular']) ?></a>
+    <?php
+    $actions = ob_get_clean();
+    admin_header($m['title'], ['crumbs' => [ucfirst(menu_group_label($m['group'])) => null], 'desc' => $m['intro'], 'actions' => $actions]);
     ?>
-    <div class="page-head">
-      <div>
-        <p class="page-intro"><?= h($m['intro']) ?></p>
-      </div>
-      <div class="page-actions">
-        <?php if ($m['site'] !== ''): ?>
-          <a class="btn btn-ghost" href="<?= h(url($m['site'])) ?>" target="_blank" rel="noopener"><?= icon('open_in_new') ?>View on site</a>
-        <?php endif; ?>
-        <a class="btn btn-primary" href="<?= h(admin_url($m['page'] . '-edit.php')) ?>"><?= icon('add') ?>Add <?= h($m['singular']) ?></a>
-      </div>
-    </div>
 
     <div class="card">
       <form class="toolbar" method="get" action="<?= h(admin_url($m['page'] . '.php')) ?>" data-search-form>
@@ -99,8 +107,19 @@ function crud_list(string $key): void {
             <?php endforeach; ?>
           </select>
         <?php endif; ?>
+        <?php foreach ($m['facets'] ?? [] as $k => $fc): ?>
+          <select name="x_<?= h($k) ?>" class="input input-auto" data-autosubmit aria-label="<?= h($fc['label']) ?>">
+            <option value=""><?= h($fc['all']) ?></option>
+            <?php foreach ($facetOpts[$k] as $ov => $ol): ?>
+              <option value="<?= h($ov) ?>" <?= isset($facetV[$k]) && (string)$facetV[$k] === (string)$ov ? 'selected' : '' ?>><?= h($ol) ?></option>
+            <?php endforeach; ?>
+          </select>
+        <?php endforeach; ?>
+        <?php if ($filtered): ?><a class="link toolbar-clear" href="<?= h(admin_url($m['page'] . '.php')) ?>">Clear filters</a><?php endif; ?>
         <span class="toolbar-count"><?= $total === $all ? $all . ' total' : $total . ' of ' . $all ?></span>
       </form>
+      <?php if (!empty($m['preview']) && $q === '') ($m['preview'])(); ?>   <?php /* a search shows only some rows, so the preview would be incomplete */ ?>
+      <?php if (!empty($m['suggest'])) ($m['suggest'])(); ?>
       <?php if ($canDrag): ?>
         <div class="drag-hint"><?= icon('drag_indicator') ?>Drag rows by the handle to change the order on the website<?= $filterF ? ' (within each ' . h(strtolower($fields[$filterF]['label'])) . ')' : '' ?>. It saves automatically.</div>
       <?php elseif ($sortable && $q !== ''): ?>
@@ -109,9 +128,10 @@ function crud_list(string $key): void {
 
       <?php if (!$rows): ?>
         <div class="empty">
-          <?= icon($q !== '' || $filterV !== '' ? 'search' : 'inbox') ?>
-          <p><?= $q !== '' || $filterV !== '' ? 'Nothing matches your search.' : 'Nothing here yet.' ?></p>
-          <?php if ($q === '' && $filterV === ''): ?><a class="btn btn-primary btn-sm" href="<?= h(admin_url($m['page'] . '-edit.php')) ?>"><?= icon('add') ?>Add the first <?= h($m['singular']) ?></a><?php endif; ?>
+          <?php $allGood = $filtered && ($_GET['x_check'] ?? '') !== '' && trim((string)($_GET['q'] ?? '')) === ''; ?>
+          <?= icon($allGood ? 'check_circle' : ($filtered ? 'search' : 'inbox')) ?>
+          <p><?= $allGood ? 'All done. Nothing needs fixing for this check.' : ($filtered ? 'Nothing matches. Try a different word or clear the filters.' : 'Nothing here yet.') ?></p>
+          <?php if (!$filtered): ?><a class="btn btn-primary btn-sm" href="<?= h(admin_url($m['page'] . '-edit.php')) ?>"><?= icon('add') ?>Add the first <?= h($m['singular']) ?></a><?php endif; ?>
         </div>
       <?php else: ?>
         <div class="table-wrap">
@@ -135,14 +155,19 @@ function crud_list(string $key): void {
                 <?php endif; ?>
                 <?php foreach ($m['columns'] as $col => $label): ?>
                   <td class="col-<?= h(crud_col_class($col, $fields)) ?>" data-label="<?= h($label) ?>">
-                    <?php crud_cell($col, $r, $fields, $selectLabels, $counts, $editUrl, $col === $m['label_field']); ?>
+                    <?php crud_cell($col, $r, $fields, $selectLabels, $counts, $editUrl, $col === $m['label_field']);
+                          if ($col === $m['label_field'] && !empty($m['badges'])) crud_badges(($m['badges'])($r)); ?>
                   </td>
                 <?php endforeach; ?>
                 <td class="col-actions">
                   <a class="icon-btn" href="<?= h($editUrl) ?>" title="Edit" aria-label="Edit"><?= icon('edit') ?></a>
+                  <?php if ($why = crud_protected($m, $r)): ?>
+                    <span class="icon-btn is-locked" title="<?= h($why) ?>" aria-label="<?= h($why) ?>" role="img"><?= icon('lock') ?></span>
+                  <?php else: ?>
                   <button type="button" class="icon-btn danger" title="Delete" aria-label="Delete"
                     data-delete="<?= h(admin_url($m['page'] . '-delete.php')) ?>" data-id="<?= (int)$r['id'] ?>"
                     data-name="<?= h(crud_item_label($m, $r)) ?>" data-warn="<?= h($m['delete_warning'] ?? '') ?>"><?= icon('delete') ?></button>
+                  <?php endif; ?>
                 </td>
               </tr>
             <?php endforeach; ?>
@@ -155,6 +180,19 @@ function crud_list(string $key): void {
     </div>
     <?php
     admin_footer();
+}
+
+/** Reason a row may not be deleted (module hook 'protect'), or null. */
+function crud_protected(array $m, array $row): ?string {
+    return !empty($m['protect']) ? ($m['protect'])($row) : null;
+}
+
+/** Small suggestion badges under a row's title: [[css class, text, tooltip], ...] */
+function crud_badges(array $badges): void {
+    if (!$badges) return;
+    echo '<div class="badges">';
+    foreach ($badges as [$cls, $text, $tip]) echo '<span class="pill pill-sm ' . h($cls) . '" title="' . h($tip) . '">' . h($text) . '</span>';
+    echo '</div>';
 }
 
 function crud_col_class(string $col, array $fields): string {
@@ -178,6 +216,7 @@ function crud_cell(string $col, array $r, array $fields, array $selectLabels, ar
         case 'select':
             echo '<span class="pill pill-soft">' . h($selectLabels[$col][$v] ?? $v) . '</span>';
             return;
+        case 'sitepage':
         case 'url':
             if (!$v) { echo '<span class="muted">—</span>'; return; }
             echo '<a class="link-cell" href="' . h(url($v)) . '" target="_blank" rel="noopener noreferrer">' . h(mb_strimwidth($v, 0, 40, '…')) . '</a>';
@@ -224,6 +263,8 @@ function crud_edit(string $key): void {
 
     $values = $row ?? [];
     $errors = [];
+    if (!$row && !empty($m['prefill']) && $_SERVER['REQUEST_METHOD'] !== 'POST') $values = ($m['prefill'])();
+    foreach ($fields as $n => $f) if ($f['type'] === 'sitepage') { $fields[$n]['keep'] = (string)($row[$n] ?? ''); $fields[$n]['self'] = $id; }   // an existing value is left alone
 
     if ($_SERVER['REQUEST_METHOD'] === 'POST') {
         if (!csrf_ok()) {
@@ -277,7 +318,8 @@ function crud_edit(string $key): void {
     }
 
     $title = $row ? 'Edit ' . $m['singular'] : 'Add ' . $m['singular'];
-    admin_header($title, ['crumbs' => [menu_group_label($m['group']) => null, $m['title'] => admin_url($m['page'] . '.php')]]);
+    admin_header($title, ['crumbs' => [menu_group_label($m['group']) => null, $m['title'] => admin_url($m['page'] . '.php')],
+        'desc' => $row ? 'Change the details below, then save.' : 'Fill in the details below, then save. You can switch it off later without deleting it.']);
     crud_form_markup($m, $fields, $values, $errors, $row);
     admin_footer();
 }
@@ -296,7 +338,9 @@ function crud_form_markup(array $m, array $fields, array $values, array $errors,
       </div>
       <div class="form-foot">
         <div class="form-foot-left">
-          <?php if ($row): ?>
+          <?php if ($row && ($why = crud_protected($m, $row))): ?>
+            <span class="form-lock"><?= icon('lock') ?><?= h($why) ?></span>
+          <?php elseif ($row): ?>
             <button type="button" class="btn btn-ghost danger" data-delete="<?= h(admin_url($m['page'] . '-delete.php')) ?>" data-id="<?= (int)$row['id'] ?>"
               data-name="<?= h(crud_item_label($m, $row)) ?>" data-warn="<?= h($m['delete_warning'] ?? '') ?>"><?= icon('delete') ?>Delete</button>
           <?php endif; ?>
@@ -355,6 +399,8 @@ function crud_delete(string $key): void {
     require_post_csrf($m['page'] . '.php');
     $row = crud_row($m, (int)($_POST['id'] ?? 0));
     if (!$row) { flash('error', 'That ' . $m['singular'] . ' was already deleted.'); redirect($m['page'] . '.php'); }
+
+    if ($why = crud_protected($m, $row)) { flash('error', $why); redirect($m['page'] . '.php'); }
 
     // images of this row (and of rows removed with it) are deleted after the database change
     $files = [];

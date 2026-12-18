@@ -147,7 +147,7 @@
   var KEY = 'vehl_admin_sidebar';
   function syncTips() {
     var c = root.classList.contains('sb-collapsed');
-    $$('.sb [data-tip]').forEach(function (el) { if (c) el.title = el.getAttribute('data-tip'); else el.removeAttribute('title'); });
+    /* collapsed items get a pop-up instead of a native tooltip */
     var b = $('#sbCollapse'); if (b) b.setAttribute('aria-label', c ? 'Expand menu' : 'Collapse menu');
   }
   function setCollapsed(on) {
@@ -573,9 +573,294 @@
     });
   });
 
+  /* ---------- Menu Links page picker ----------
+     The visible text input (data-chunk) holds the real value, so it is sent chunked like every
+     other field. Choosing a page copies its path into it and fills the name if that is empty
+     or still the name of the previously chosen page. */
+  $$('[data-pagepick]').forEach(function (box) {
+    var sel = $('[data-pagepick-select]', box), inp = $('input[data-chunk]', box);
+    var nameInp = $('[data-chunk="label"]', box.closest('form'));
+    var lastAuto = '';
+    var chosen = sel.options[sel.selectedIndex];
+    if (chosen && chosen.getAttribute('data-label') && nameInp && nameInp.value.trim() === chosen.getAttribute('data-label')) lastAuto = nameInp.value.trim();
+    sel.addEventListener('change', function () {
+      var o = sel.options[sel.selectedIndex];
+      clearError(inp);
+      if (sel.value === '__custom') { inp.value = ''; inp.hidden = false; inp.focus(); return; }
+      inp.hidden = true; inp.value = sel.value;
+      var label = o.getAttribute('data-label') || '';
+      if (nameInp && label && (nameInp.value.trim() === '' || nameInp.value.trim() === lastAuto)) {
+        nameInp.value = label; lastAuto = label; clearError(nameInp);
+      }
+    });
+  });
+
+  /* ---------- Menu Links: live preview of the top menu and footer ----------
+     Built from the table itself, so it follows dragging and always matches what is listed. */
+  $$('[data-menu-preview]').forEach(function (box) {
+    var top = $('[data-mpv="top"]', box), foot = $('[data-mpv="foot"]', box);
+    var table = $('.table');
+    function yes(tr, col) { var td = $('td[data-label="' + col + '"]', tr); return !!td && /^\s*Yes\s*$/.test(td.textContent); }
+    function draw() {
+      var a = [], b = [];
+      $$('tbody tr[data-id]', table).forEach(function (tr) {
+        var t = $('.cell-title', tr); if (!t) return;
+        if (yes(tr, 'Top menu')) a.push(t.textContent.trim());
+        if (yes(tr, 'Footer')) b.push(t.textContent.trim());
+      });
+      [[top, a], [foot, b]].forEach(function (p) {
+        p[0].textContent = '';
+        if (!p[1].length) { var e = document.createElement('span'); e.className = 'mpv-empty'; e.textContent = 'Nothing shown here'; p[0].appendChild(e); return; }
+        p[1].forEach(function (name) { var s = document.createElement('span'); s.textContent = name; p[0].appendChild(s); });
+      });
+    }
+    if (!table) return;
+    draw();
+    $$('tbody', table).forEach(function (tb) { new MutationObserver(draw).observe(tb, { childList: true }); });
+  });
+
+  /* ---------- Chart tooltips: any [data-tip] inside a [data-chart] or KPI tile ---------- */
+  (function () {
+    var tip = document.createElement('div'); tip.className = 'tip'; tip.hidden = true; tip.setAttribute('role', 'tooltip');
+    document.body.appendChild(tip);
+    function show(el, x, y) { tip.textContent = el.getAttribute('data-tip'); tip.hidden = false; tip.style.left = x + 'px'; tip.style.top = y + 'px'; }
+    function hide() { tip.hidden = true; }
+    document.addEventListener('mousemove', function (e) {
+      var el = e.target.closest && e.target.closest('[data-tip]');
+      if (!el || el.closest('.sb')) return hide();
+      show(el, e.clientX, e.clientY);
+    });
+    document.addEventListener('focusin', function (e) {
+      var el = e.target.closest && e.target.closest('[data-tip]'); if (!el || el.closest('.sb')) return;
+      var r = el.getBoundingClientRect(); show(el, r.left + r.width / 2, r.top);
+    });
+    document.addEventListener('focusout', hide);
+    document.addEventListener('scroll', hide, true);
+  })();
+
+  /* ---------- Themed dropdowns ----------
+     Every select.input gets our own menu (the browser's grey list can't be styled).
+     The real <select> stays in the page, hidden: it still holds the value, is posted,
+     is validated, and receives a 'change' event, so nothing else needs to know. */
+  (function () {
+    var openDd = null;
+    function close(dd, focusBtn) {
+      if (!dd) return;
+      dd.menu.hidden = true; dd.btn.setAttribute('aria-expanded', 'false');
+      if (focusBtn) dd.btn.focus();
+      if (openDd === dd) openDd = null;
+    }
+    function label(sel) { var o = sel.options[sel.selectedIndex]; return o ? o.text : ''; }
+    function build(sel) {
+      if (sel.multiple || sel._dd) return;
+      var wrap = document.createElement('div'); wrap.className = 'tsel' + (sel.classList.contains('input-auto') ? ' tsel-auto' : '');
+      var btn = document.createElement('button'); btn.type = 'button'; btn.className = 'input tsel-btn';
+      btn.setAttribute('aria-haspopup', 'listbox'); btn.setAttribute('aria-expanded', 'false');
+      if (sel.id) { btn.setAttribute('aria-labelledby', (sel.id + '_lbl')); if (!document.getElementById(sel.id + '_lbl')) btn.removeAttribute('aria-labelledby'); }
+      if (sel.getAttribute('aria-label')) btn.setAttribute('aria-label', sel.getAttribute('aria-label'));
+      var txt = document.createElement('span'); txt.className = 'tsel-text'; btn.appendChild(txt);
+      var menu = document.createElement('ul'); menu.className = 'tsel-menu'; menu.setAttribute('role', 'listbox'); menu.hidden = true; menu.tabIndex = -1;
+      sel.parentNode.insertBefore(wrap, sel); wrap.appendChild(sel); wrap.appendChild(btn); wrap.appendChild(menu);
+      sel.classList.add('tsel-native'); sel.tabIndex = -1; sel.setAttribute('aria-hidden', 'true');
+      var dd = { sel: sel, btn: btn, menu: menu, items: [], cur: -1 };
+      sel._dd = dd;
+      function render() {
+        menu.textContent = ''; dd.items = [];
+        Array.prototype.forEach.call(sel.children, function (c) {
+          if (c.tagName === 'OPTGROUP') {
+            var g = document.createElement('li'); g.className = 'tsel-group'; g.setAttribute('role', 'presentation'); g.textContent = c.label; menu.appendChild(g);
+            Array.prototype.forEach.call(c.children, add);
+          } else add(c);
+        });
+        txt.textContent = label(sel); txt.classList.toggle('is-placeholder', sel.value === '');
+      }
+      function add(o) {
+        var li = document.createElement('li'); li.className = 'tsel-item'; li.setAttribute('role', 'option'); li.textContent = o.text;
+        li.setAttribute('data-v', o.value); li.id = 'tsel' + Math.random().toString(36).slice(2, 8);
+        if (o.disabled) { li.classList.add('is-disabled'); li.setAttribute('aria-disabled', 'true'); }
+        if (o.selected) { li.classList.add('is-selected'); li.setAttribute('aria-selected', 'true'); }
+        li._opt = o; menu.appendChild(li); dd.items.push(li);
+      }
+      function hi(i) {
+        dd.items.forEach(function (li) { li.classList.remove('is-hot'); });
+        dd.cur = i; var li = dd.items[i]; if (!li) return;
+        li.classList.add('is-hot'); btn.setAttribute('aria-activedescendant', li.id);
+        var t = li.offsetTop, b = t + li.offsetHeight;
+        if (t < menu.scrollTop) menu.scrollTop = t - 36; else if (b > menu.scrollTop + menu.clientHeight) menu.scrollTop = b - menu.clientHeight + 8;
+      }
+      function step(from, dir) {
+        for (var i = from + dir; i >= 0 && i < dd.items.length; i += dir) if (!dd.items[i]._opt.disabled) return i;
+        return from;
+      }
+      function pick(i) {
+        var li = dd.items[i]; if (!li || li._opt.disabled) return;
+        var changed = sel.value !== li._opt.value; sel.value = li._opt.value;
+        render(); close(dd, true);
+        if (changed) sel.dispatchEvent(new Event('change', { bubbles: true }));
+      }
+      function open() {
+        if (openDd && openDd !== dd) close(openDd);
+        render(); openDd = dd; menu.hidden = false; btn.setAttribute('aria-expanded', 'true');
+        var r = btn.getBoundingClientRect();
+        menu.style.minWidth = r.width + 'px'; menu.style.left = r.left + 'px';
+        var room = window.innerHeight - r.bottom, want = Math.min(menu.scrollHeight, 320);
+        if (room < want + 12 && r.top > room) { menu.style.top = 'auto'; menu.style.bottom = (window.innerHeight - r.top + 6) + 'px'; menu.style.maxHeight = Math.min(320, r.top - 12) + 'px'; }
+        else { menu.style.bottom = 'auto'; menu.style.top = (r.bottom + 6) + 'px'; menu.style.maxHeight = Math.min(320, room - 12) + 'px'; }
+        var s = dd.items.findIndex(function (li) { return li.classList.contains('is-selected'); });
+        hi(s < 0 ? step(-1, 1) : s);
+      }
+      dd.open = open; dd.render = render;
+      btn.addEventListener('click', function () { menu.hidden ? open() : close(dd); });
+      btn.addEventListener('keydown', function (e) {
+        var k = e.key;
+        if (menu.hidden) {
+          if (k === 'ArrowDown' || k === 'ArrowUp' || k === 'Enter' || k === ' ') { e.preventDefault(); open(); }
+          return;
+        }
+        if (k === 'ArrowDown') { e.preventDefault(); hi(step(dd.cur, 1)); }
+        else if (k === 'ArrowUp') { e.preventDefault(); hi(step(dd.cur, -1)); }
+        else if (k === 'Home') { e.preventDefault(); hi(step(-1, 1)); }
+        else if (k === 'End') { e.preventDefault(); hi(step(dd.items.length, -1)); }
+        else if (k === 'Enter' || k === ' ') { e.preventDefault(); pick(dd.cur); }
+        else if (k === 'Escape') { e.preventDefault(); e.stopPropagation(); close(dd, true); }
+        else if (k === 'Tab') close(dd);
+        else if (k.length === 1) {   // type to jump
+          var n = dd.items.length, c = k.toLowerCase();
+          for (var j = 1; j <= n; j++) { var i = (dd.cur + j) % n; if (!dd.items[i]._opt.disabled && dd.items[i].textContent.trim().toLowerCase().indexOf(c) === 0) { hi(i); break; } }
+        }
+      });
+      menu.addEventListener('mousedown', function (e) { e.preventDefault(); });   // keep focus on the button
+      menu.addEventListener('click', function (e) { var li = e.target.closest('.tsel-item'); if (li) pick(dd.items.indexOf(li)); });
+      menu.addEventListener('mousemove', function (e) { var li = e.target.closest('.tsel-item'); if (li && !li._opt.disabled) { var i = dd.items.indexOf(li); if (i !== dd.cur) hi(i); } });
+      sel.addEventListener('change', function () { txt.textContent = label(sel); txt.classList.toggle('is-placeholder', sel.value === ''); });
+      render();
+    }
+    $$('select.input').forEach(build);
+    document.addEventListener('mousedown', function (e) { if (openDd && !openDd.btn.parentNode.contains(e.target)) close(openDd); });
+    window.addEventListener('resize', function () { close(openDd); });
+    window.addEventListener('scroll', function (e) { if (openDd && !openDd.menu.contains(e.target)) close(openDd); }, true);
+    // a native <label for> click should still focus our button
+    document.addEventListener('click', function (e) {
+      var l = e.target.closest('label.label[for]'); if (!l) return;
+      var s = document.getElementById(l.getAttribute('for')); if (s && s._dd) s._dd.btn.focus();
+    });
+  })();
+
   /* ---------- Dismissible alerts ---------- */
   document.addEventListener('click', function (e) {
     var x = e.target.closest('[data-dismiss]'); if (x) x.closest('.alert').remove();
   });
   setTimeout(function () { $$('.content > .alert-success').forEach(function (a) { a.classList.add('fade'); setTimeout(function () { a.remove(); }, 400); }); }, 5000);
+})();
+
+/* ---------- Sidebar search: results list from #sbIndex, "/" focuses it ---------- */
+(function () {
+  'use strict';
+  var input = document.getElementById('sbSearch'), idxEl = document.getElementById('sbIndex');
+  if (!input || !idxEl) return;
+  var data = JSON.parse(idxEl.textContent), box = input.closest('.sb-search'), list = document.getElementById('sbResults'), sb = document.getElementById('sidebar');
+  var cur = -1;
+  function norm(s) { return (s || '').toLowerCase().replace(/\s+/g, ' ').trim(); }
+  function esc(s) { var d = document.createElement('div'); d.textContent = s; return d.innerHTML; }
+  function mark(text, toks) {
+    var out = esc(text);
+    toks.forEach(function (t) { if (t.length < 1) return; out = out.replace(new RegExp('(' + t.replace(/[.*+?^${}()|[\]\\]/g, '\\$&') + ')(?![^<]*>)', 'ig'), '<mark>$1</mark>'); });
+    return out;
+  }
+  function search(q) {
+    var toks = norm(q).split(' ').filter(Boolean), res = [];
+    data.forEach(function (it) {
+      var name = norm(it.n), hay = name + ' ' + norm(it.p) + ' ' + norm(it.k), ok = toks.every(function (t) { return hay.indexOf(t) > -1; });
+      if (!ok) return;
+      var score = name.indexOf(toks[0]) === 0 ? 0 : (name.indexOf(toks[0]) > -1 ? 1 : 2);
+      if (toks.every(function (t) { return name.indexOf(t) > -1; })) score -= .5;
+      res.push([score, it]);
+    });
+    res.sort(function (a, b) { return a[0] - b[0]; });
+    return { toks: toks, items: res.slice(0, 12).map(function (r) { return r[1]; }) };
+  }
+  function show(items, toks) {
+    cur = -1;
+    if (!items.length) { list.innerHTML = '<p class="sbr-none">No page matches “' + esc(input.value.trim()) + '”.<small>Try a word like password, team, paper or menu.</small></p>'; return; }
+    list.innerHTML = '<p class="sbr-count">' + items.length + (items.length === 1 ? ' result' : ' results') + '</p>' + items.map(function (it) {
+      return '<a class="sbr" role="option" href="' + esc(it.u) + '"><span class="ms" aria-hidden="true">' + esc(it.i) + '</span><span class="sbr-t"><strong>' + mark(it.n, toks) + '</strong>' + (it.p ? '<small>' + esc(it.p) + '</small>' : '') + '</span></a>';
+    }).join('');
+  }
+  function run() {
+    var q = norm(input.value);
+    box.classList.toggle('has-q', q !== '');
+    sb.classList.toggle('is-searching', q !== '');
+    list.hidden = q === '';
+    if (q === '') { list.innerHTML = ''; return; }
+    var r = search(q); show(r.items, r.toks);
+  }
+  function move(d) {
+    var rows = list.querySelectorAll('.sbr'); if (!rows.length) return;
+    if (cur > -1) rows[cur].classList.remove('is-hot');
+    cur = (cur + d + rows.length) % rows.length;
+    rows[cur].classList.add('is-hot'); rows[cur].scrollIntoView({ block: 'nearest' });
+  }
+  input.addEventListener('input', run);
+  input.addEventListener('keydown', function (e) {
+    if (e.key === 'Escape') { input.value = ''; run(); input.blur(); }
+    else if (e.key === 'ArrowDown') { e.preventDefault(); move(1); }
+    else if (e.key === 'ArrowUp') { e.preventDefault(); move(-1); }
+    else if (e.key === 'Enter') {
+      var rows = list.querySelectorAll('.sbr'), pick = rows[cur > -1 ? cur : 0];
+      if (pick) { e.preventDefault(); location.href = pick.href; }
+    }
+  });
+  document.addEventListener('keydown', function (e) {
+    if (e.key !== '/' || e.ctrlKey || e.metaKey || e.altKey) return;
+    var t = e.target, tag = t && t.tagName;
+    if (tag === 'INPUT' || tag === 'TEXTAREA' || tag === 'SELECT' || (t && t.isContentEditable)) return;
+    if (document.documentElement.classList.contains('sb-collapsed') && window.innerWidth > 960) return;
+    e.preventDefault(); input.focus(); input.select();
+  });
+})();
+
+/* ---------- Collapsed sidebar: hover (or focus) an icon to get its menu as a pop-up on the right ---------- */
+(function () {
+  'use strict';
+  var root = document.documentElement, sb = document.getElementById('sidebar');
+  if (!sb) return;
+  var fly = document.createElement('div'); fly.className = 'sb-fly'; fly.hidden = true; fly.setAttribute('role', 'menu'); document.body.appendChild(fly);
+  var timer = null, owner = null;
+  function collapsed() { return root.classList.contains('sb-collapsed') && window.innerWidth > 960; }
+  function hide() { fly.hidden = true; owner = null; }
+  function later() { clearTimeout(timer); timer = setTimeout(hide, 160); }
+  function keep() { clearTimeout(timer); }
+  function show(el) {
+    if (!collapsed()) return;
+    keep(); owner = el;
+    var group = el.closest('.sb-group'), label = (el.querySelector('.sb-text') || el).textContent.trim();
+    var html = '<div class="sb-fly-head">' + label.replace(/</g, '&lt;') + '</div>';
+    if (group) {
+      group.querySelectorAll('.sb-sub a').forEach(function (a) {
+        html += '<a href="' + a.getAttribute('href') + '" role="menuitem"' + (a.classList.contains('active') ? ' class="active"' : '') + '>' + a.textContent.replace(/</g, '&lt;') + '</a>';
+      });
+    } else if (el.tagName === 'A') {
+      fly.classList.add('is-tip');
+      html = '<span>' + label.replace(/</g, '&lt;') + '</span>';
+    } else html = '<span>' + label.replace(/</g, '&lt;') + '</span>';
+    if (group) fly.classList.remove('is-tip'); else fly.classList.add('is-tip');
+    fly.innerHTML = html; fly.hidden = false;
+    var r = el.getBoundingClientRect(), h = fly.offsetHeight;
+    var top = Math.min(Math.max(8, r.top + r.height / 2 - (group ? 22 : h / 2)), window.innerHeight - h - 8);
+    fly.style.left = (sb.getBoundingClientRect().right + 8) + 'px';
+    fly.style.top = top + 'px';
+  }
+  sb.querySelectorAll('.sb-nav .sb-toggle, .sb-nav > a.sb-link, .sb-foot .sb-link').forEach(function (el) {
+    el.addEventListener('mouseenter', function () { show(el); });
+    el.addEventListener('focus', function () { show(el); });
+    el.addEventListener('mouseleave', later);
+    el.addEventListener('blur', later);
+  });
+  fly.addEventListener('mouseenter', keep);
+  fly.addEventListener('mouseleave', later);
+  fly.addEventListener('focusin', keep);
+  fly.addEventListener('focusout', later);
+  window.addEventListener('resize', hide);
+  document.addEventListener('keydown', function (e) { if (e.key === 'Escape') hide(); });
+  sb.querySelector('.sb-nav').addEventListener('scroll', hide);
 })();

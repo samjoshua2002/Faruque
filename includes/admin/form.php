@@ -68,6 +68,8 @@ function render_field(string $name, array $f, $value, ?string $error = null): vo
             <?php endforeach; ?>
           </select>
 
+        <?php elseif ($type === 'sitepage'): nav_render_picker($name, $f, (string)$value, $id); ?>
+
         <?php elseif ($type === 'number'): ?>
           <input type="number" id="<?= h($id) ?>" name="<?= h($name) ?>" class="input" value="<?= h($value) ?>"
             <?= isset($f['min']) ? 'min="' . (int)$f['min'] . '"' : 'min="0"' ?> <?= isset($f['max_value']) ? 'max="' . (int)$f['max_value'] . '"' : '' ?> <?= $req ? 'required' : '' ?>>
@@ -143,6 +145,7 @@ function read_fields(array $fields): array {
                 if (isset($f['max']) && mb_strlen($v) > $f['max']) $errors[$name] = $label . ' must be ' . $f['max'] . ' characters or fewer.';
                 elseif (!empty($f['format']) && ($bad = unsafe_format_links($v))) $errors[$name] = 'This link is not allowed: ' . $bad[0] . ' — use a full https:// address, mailto:, or a page of this site.';
                 elseif ($f['type'] === 'url' && !link_is_safe($v)) $errors[$name] = 'Enter a page of this site (pages/about.php) or a full https:// link.';
+                elseif ($f['type'] === 'sitepage' && ($bad = nav_check_url($v, (string)($f['keep'] ?? ''), (int)($f['self'] ?? 0)))) $errors[$name] = $bad;
                 elseif ($f['type'] === 'email' && !filter_var($v, FILTER_VALIDATE_EMAIL)) $errors[$name] = 'Enter a valid email address.';
         }
     }

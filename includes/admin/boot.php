@@ -8,6 +8,8 @@ require_once __DIR__ . '/helpers.php';
 require_once __DIR__ . '/layout.php';
 require_once __DIR__ . '/form.php';
 require_once __DIR__ . '/modules.php';
+require_once __DIR__ . '/navigation.php';
+require_once __DIR__ . '/publications.php';
 require_once __DIR__ . '/crud.php';
 require_once __DIR__ . '/settings-page.php';
 
