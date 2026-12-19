@@ -7,5 +7,5 @@ $private = preg_match('#/\.(?!well-known(/|$))|/_[^/]*$|^/+(config|includes|data
     || preg_match('#^/+assets/uploads/.*\.(php\d?|phtml|phar)#i', $path);
 if (!$private && $path === '/sitemap.xml') { require __DIR__ . '/sitemap.php'; return true; }
 if (!$private && $path === '/robots.txt')  { require __DIR__ . '/robots.php';  return true; }
-if (!$private && (is_file($file) || (is_dir($file) && is_file(rtrim($file, '/') . '/index.php'))) return false;
+if (!$private && (is_file($file) || (is_dir($file) && is_file(rtrim($file, '/') . '/index.php')))) return false;
 require __DIR__ . '/errors/404.php';
