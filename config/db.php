@@ -3,9 +3,10 @@
 require_once __DIR__ . '/env.php';
 
 define('DB_HOST', env('DB_HOST', 'localhost'));
-define('DB_NAME', env('DB_NAME', 'faruque_lab'));
-define('DB_USER', env('DB_USER', 'root'));
-define('DB_PASS', (string)env('DB_PASS', ''));
+define('DB_PORT', (int)env('DB_PORT', 3306));
+define('DB_NAME', env('DB_NAME') ?? env('DB_DATABASE', 'faruque_lab'));
+define('DB_USER', env('DB_USER') ?? env('DB_USERNAME', 'root'));
+define('DB_PASS', (string)(env('DB_PASS') ?? env('DB_PASSWORD', '')));
 
 // Where the live site is published. Used for the sitemap and search tags, and to pick the folder there.
 define('LIVE_SITE_URL', 'https://home.iitm.ac.in/sfali/');
@@ -42,7 +43,7 @@ function db(): PDO {
     static $pdo = null;
     if ($pdo === null) {
         $pdo = new PDO(
-            'mysql:host=' . DB_HOST . ';dbname=' . DB_NAME . ';charset=utf8mb4',
+            'mysql:host=' . DB_HOST . ';port=' . DB_PORT . ';dbname=' . DB_NAME . ';charset=utf8mb4',
             DB_USER, DB_PASS,
             [
                 PDO::ATTR_ERRMODE => PDO::ERRMODE_EXCEPTION,
