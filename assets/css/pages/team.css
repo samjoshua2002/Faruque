@@ -62,28 +62,28 @@ html:has(.member-modal[open]){overflow:hidden;scrollbar-gutter:stable}
 @media(max-width:800px){
   .team-tabs{gap:8px;margin:16px -14px 0;padding:0 14px 4px;overflow-x:auto;scrollbar-width:none}
   .team-tabs::-webkit-scrollbar{display:none}
-  .team-tabs .tab{padding:6px 12px;font-size:13px;letter-spacing:.2px}
+  .team-tabs .tab{padding:6px 12px;font-size:15px;letter-spacing:.2px}
 
   #postdoc{margin-top:22px}
   #phd,#ms,#alumni{margin-top:32px}
   .team-page{margin-bottom:36px}
-  .team-title{font-size:20px;letter-spacing:.2px;padding:2px 10px;margin-left:0}
+  .team-title{font-size:24px;white-space:normal;letter-spacing:.2px;padding:2px 10px;margin-left:0}
 
   .member-grid,.member-grid.single{grid-template-columns:repeat(2,minmax(0,1fr));gap:20px 12px;margin-top:14px}
   .member{gap:8px}
   .member-grid.single .member-photo{aspect-ratio:288/322}
-  .member h3,.member.postdoc h3{font-size:14.5px;letter-spacing:.1px;line-height:1.3}
-  .learn-more{font-size:13.5px;line-height:1.4}
-  .member.ms p{font-size:13px;letter-spacing:0;line-height:1.35}
+  .member h3,.member.postdoc h3{font-size:17px;letter-spacing:.1px;line-height:1.3}
+  .learn-more{font-size:16px;line-height:1.4}
+  .member.ms p{font-size:15px;letter-spacing:0;line-height:1.35}
 
   .alumni-list{gap:18px;margin-top:14px}
-  .alumni-group h3{font-size:16px;letter-spacing:.2px;line-height:1.3}
-  .alumni-group ol{margin-top:6px;padding-left:22px;font-size:13.5px;letter-spacing:0;line-height:1.4}
+  .alumni-group h3{font-size:19px;letter-spacing:.2px;line-height:1.3}
+  .alumni-group ol{margin-top:6px;padding-left:22px;font-size:16px;letter-spacing:0;line-height:1.4}
 
   .member-modal{padding:14px}
   .member-modal[open]{flex-direction:column;gap:12px}
   .mm-photo{width:140px;height:157px}
   .mm-body{gap:10px}
-  .mm-body h3{font-size:17px;padding-right:32px}
-  .mm-details{gap:10px;font-size:14px;letter-spacing:0;line-height:1.45}
+  .mm-body h3{font-size:20px;padding-right:32px}
+  .mm-details{gap:10px;font-size:16px;letter-spacing:0;line-height:1.45}
 }

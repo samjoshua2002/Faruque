@@ -39,23 +39,23 @@
 
 /* Mobile (compact): each project becomes a card — title, then label/value lines */
 @media(max-width:800px){
-  .proj-intro{width:calc(100% - 28px);margin-top:22px}
-  .proj-intro h2{font-size:21px;letter-spacing:.2px;line-height:1.25}
-  .proj-intro p{margin-top:8px;font-size:14px;letter-spacing:0;line-height:1.5}
+  .proj-intro{width:calc(100% - 28px);margin-top:22px;text-align:left} /* left on phones only */
+  .proj-intro h2{font-size:25px;letter-spacing:.2px;line-height:1.25}
+  .proj-intro p{margin-top:8px;font-size:16px;letter-spacing:0;line-height:1.5}
 
   .proj-page{margin-top:32px;margin-bottom:44px}
   .proj-section + .proj-section{margin-top:36px}
-  .proj-label{font-size:15px;line-height:20px;padding:1px 10px}
+  .proj-label{font-size:19px;line-height:25px;padding:1px 10px}
   .proj-table-wrap{margin:14px 0 0}
 
   .proj-table,.proj-table tbody,.proj-table tr,.proj-table td,.proj-table tbody th{display:block;width:auto}
   .proj-table colgroup,.proj-table thead{display:none}
-  .proj-table{font-size:13px;line-height:1.4}
+  .proj-table{font-size:15px;line-height:1.4}
   .proj-table tbody tr{background:#fff;border-left:3px solid var(--green);padding:10px 12px;margin-top:8px}
   .proj-table tbody tr:first-child{margin-top:0}
   .proj-table tbody tr:nth-child(even){background:#f8e4e5}
   .proj-table tbody tr > *,.proj-table tbody tr:nth-child(even) > *{background:none;border:0;height:auto;padding:0}
-  .proj-table tbody th{font-size:14px;font-weight:600;line-height:1.35;margin-bottom:6px}
-  .proj-table td{display:grid;grid-template-columns:64px 1fr;column-gap:8px;padding:2px 0}
+  .proj-table tbody th{font-size:16px;font-weight:600;line-height:1.35;margin-bottom:6px}
+  .proj-table td{display:grid;grid-template-columns:78px 1fr;column-gap:8px;padding:2px 0}
   .proj-table td::before{content:attr(data-label);color:#5a5a5a;font-weight:400}
 }
